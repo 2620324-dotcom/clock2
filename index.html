@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시계</title>
+<meta name="apple-mobile-web-app-title" content="시계">
+<meta name="claude:search" content="검은 화면의 태블릿용 스톱워치. 큰 숫자, 랩 기록 표, 시작·중단·랩·재설정 버튼이 있고 옆으로 넘기면 아날로그 다이얼이 나온다. Stopwatch, lap timer, 초시계.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--line:#2a2a2c;--dim:#8e8e93}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#000;color:#fff;font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Display","Apple SD Gothic Neo",Inter,"Noto Sans KR",sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<style>
+.tabs{flex:none;margin:14px auto 0;display:flex;height:39px;padding:3px;border-radius:20px;background:#1c1c1d;border:1px solid #3a3a3c;font-size:15px;font-weight:500;white-space:nowrap}
+.tabs span{display:flex;align-items:center;padding:0 14px;border-radius:17px}
+.tabs .on{background:#080808;color:#f59a4a;font-weight:600}
+</style>
+<div style="position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000"></div>
+<div class="tabs"><span>세계 시계</span><span>알람</span><span class="on">스톱워치</span><span>타이머</span></div>
+
+<style>
+#pager{flex:1 1 54%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#pager::-webkit-scrollbar{display:none}
+#pager>div{flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center}
+#time{font-size:calc(var(--k,1)*min(14.8vw,46dvh));font-weight:200;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+#time.long{font-size:calc(var(--k,1)*min(12vw,46dvh))}
+#time{font-feature-settings:"calt" 0}#time b{font-weight:inherit;position:relative;top:var(--up,-.115em)}
+#dial{height:100%;width:100%;max-height:560px;padding:8px}
+#dial text{fill:#fff;text-anchor:middle;dominant-baseline:central;font-variant-numeric:tabular-nums}
+#dots{flex:none;display:flex;justify-content:center}
+#dots button{width:16px;height:44px;padding:0;display:grid;place-items:center}
+#dots i{width:7px;height:7px;border-radius:50%;background:#6b6b6e}
+#dots .on i{background:#fff}
+</style>
+<div id="pager" tabindex="-1">
+  <div><div id="time" role="timer">00:00.00</div></div>
+  <div><svg id="dial" viewBox="0 0 400 400" role="img" aria-label="아날로그 스톱워치"></svg></div>
+</div>
+<div id="dots"><button class="on" aria-label="디지털 화면"><i></i></button><button aria-label="아날로그 화면"><i></i></button></div>
+
+<style>
+#low{flex:1 1 38%;display:grid;grid-template-columns:auto minmax(0,410px) auto;justify-content:space-between;gap:0 16px;padding:14px 38px 0}
+.rb{width:87px;height:87px;border-radius:50%;font-size:15px;font-weight:500}
+.rb:active{filter:brightness(.7)}
+#lap{background:#333}#lap:disabled{background:#1c1c1e;color:#98989d;cursor:default}
+#go{background:#132914;color:#62d169}#go.stop{background:#30100e;color:#f4524b}
+#tbl{display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums}
+.r{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;border-bottom:1px solid var(--line);font-size:19px}
+.r>:last-child{text-align:right}
+.h{height:32px;padding-bottom:10px;font-size:13px;color:var(--dim)}
+#rows{flex:1;overflow-y:auto;scrollbar-width:none}
+.fast{color:#62d169}.slow{color:#f4524b}
+@media(max-width:700px){
+ .tabs{font-size:14px}.tabs span{padding:0 11px}
+ #time{font-size:calc(var(--k,1)*min(20vw,40dvh))}#time.long{font-size:calc(var(--k,1)*min(16vw,40dvh))}
+ #low{grid-template-columns:auto auto;grid-template-rows:auto minmax(0,1fr);gap:16px;padding:0 18px}
+ #tbl{grid-area:2/1/3/3}#go{grid-area:1/2;justify-self:end}
+}
+@media(max-height:500px){.tabs{margin-top:8px}#dots button{height:28px}#low{padding-top:0}}
+</style>
+<div id="low">
+  <button class="rb" id="lap" disabled>랩</button>
+  <div id="tbl"><div class="r h"><span>랩 번호</span><span>스플릿</span><span>전체</span></div><div id="rows"></div></div>
+  <button class="rb" id="go">시작</button>
+</div>
+
+<style>
+/* 가로로 넓은 화면: 원본 화면의 위치와 비율 그대로 */
+@media(min-width:900px) and (min-aspect-ratio:5/4){
+ body{padding:0;position:relative;--h:calc(100dvh + var(--o,0px))}
+ .tabs{position:absolute;margin:0;top:calc(var(--h)*.033 - var(--o,0px));left:50%;transform:translateX(-50%) scale(var(--z,1));transform-origin:top}
+ #pager{position:absolute;left:0;right:0;top:calc(var(--h)*.1 - var(--o,0px));height:calc(var(--h)*.487)}
+ #dots{position:absolute;left:0;right:0;top:calc(var(--h)*.5935 - var(--o,0px));transform:translateY(-50%) scale(var(--z,1))}
+ #low{position:absolute;left:0;top:calc(var(--h)*.653 - var(--o,0px));width:calc(100%/var(--z,1));height:calc(var(--h)*.347/var(--z,1));padding-top:0;transform:scale(var(--z,1));transform-origin:0 0}
+ #tbl{padding-top:2px}.h{padding-bottom:5px}.r{border-bottom-width:.5px}
+}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i);
+
+// 이 시간(1/100초 단위)에는 멈추지 않는다. 걸리면 다음 1/100초로 넘긴다.
+const SKIP=[909,1010,1111,1212,1313,1414];
+const safe=c=>{while(SKIP.includes(c))c++;return c};
+
+// acc: 누적 ms, t0: 시작 시각, laps: 랩을 누른 시점의 전체 시간(1/100초)
+let s={run:false,acc:0,t0:0,laps:[]},raf=0;
+const KEY='stopwatch-v1';
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.laps))s=o}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const cur=()=>Math.floor((s.acc+(s.run?Math.max(0,Date.now()-s.t0):0))/10);
+const p=n=>String(n).padStart(2,'0');
+const fmt=c=>{const h=Math.floor(c/360000);return(h?h+':':'')+p(Math.floor(c/6000)%60)+':'+p(Math.floor(c/100)%60)+'.'+p(c%100)};
+
+// 기기 글꼴로 0을 그려 획 두께를 재고, 원본 화면과 같은 두께(획÷숫자 높이)가 되는 굵기를 고른다.
+const STEM=.053;
+function fit(){
+  const cv=document.createElement('canvas'),x=cv.getContext('2d',{willReadFrequently:true}),ff=getComputedStyle($('time')).fontFamily;
+  cv.width=cv.height=500;
+  const stem=w=>{
+    x.fillStyle='#000';x.fillRect(0,0,500,500);x.fillStyle='#fff';x.font=`${w} 400px ${ff}`;x.fillText('0',60,420);
+    const d=x.getImageData(0,0,500,500).data,rows=[];
+    for(let y=0;y<500;y++)for(let i=0;i<500;i++)if(d[(y*500+i)*4]>127){rows.push(y);break}
+    const m=(rows[0]+rows.at(-1))>>1;let sum=0;
+    for(let i=0;i<500;i++)sum+=d[(m*500+i)*4]/255;
+    return{s:sum/2/rows.length,h:rows.length/400};
+  };
+  let best=200,e=9,m;
+  for(let w=100;w<=500;w+=20){const o=stem(w),q=Math.abs(o.s-STEM);if(q<e-1e-4){e=q;best=w;m=o}}
+  const t=$('time').style,b=document.createElement('span');b.textContent='0'.repeat(10);
+  b.style.cssText=`font-size:100px;font-weight:${best};position:absolute`;$('time').append(b);
+  const ls=m.h*.817-b.getBoundingClientRect().width/1000;b.remove(); // 숫자 크기와 간격도 원본 비율로
+  t.fontWeight=best;t.setProperty('--up',-.16*m.h+'em');t.setProperty('--k',.1056/m.h/.148);t.letterSpacing=ls+'em';t.marginRight=-ls+'em';
+}
+try{fit()}catch{}
+
+// 아날로그 다이얼
+let g='';
+for(let i=0;i<240;i++)g+=`<line x1="200" y1="8" x2="200" y2="${i%20?i%4?16:22:24}" stroke="${i%20?'#77777b':'#fff'}" stroke-width="${i%4?1:2}" transform="rotate(${i*1.5} 200 200)"/>`;
+for(let i=1;i<=12;i++){const a=i*Math.PI/6;g+=`<text x="${200+154*Math.sin(a)}" y="${200-154*Math.cos(a)}" font-size="30">${i*5}</text>`}
+for(let i=0;i<60;i++)g+=`<line x1="200" y1="88" x2="200" y2="${i%10?i%2?92:95:97}" stroke="${i%10?'#77777b':'#fff'}" transform="rotate(${i*6} 200 130)"/>`;
+for(let i=1;i<=6;i++){const a=i*Math.PI/3;g+=`<text x="${200+25*Math.sin(a)}" y="${130-25*Math.cos(a)}" font-size="10">${i*5}</text>`}
+g+=`<line id="hm" x1="200" y1="130" x2="200" y2="94" stroke="#ff9f0a" stroke-width="2"/><circle cx="200" cy="130" r="3" fill="#ff9f0a"/>
+<text id="dt" x="200" y="272" font-size="26">00:00.00</text>
+<line id="hl" x1="200" y1="232" x2="200" y2="10" stroke="#0a84ff" stroke-width="2.5" visibility="hidden"/>
+<line id="hs" x1="200" y1="232" x2="200" y2="10" stroke="#ff9f0a" stroke-width="2.5"/>
+<circle cx="200" cy="200" r="5" fill="#000" stroke="#ff9f0a" stroke-width="2.5"/>`;
+$('dial').innerHTML=g;
+const rot=(id,d,y)=>$(id).setAttribute('transform',`rotate(${d} 200 ${y})`);
+
+function paint(){
+  const c=cur(),t=fmt(c),last=s.laps.at(-1)||0,sp=Math.max(0,c-last);
+  $('time').innerHTML=t.replaceAll(':','<b>:</b>');$('time').className=t.length>8?'long':'';
+  $('dt').textContent=t;
+  rot('hs',c%6000*.06,200);rot('hm',c%180000*.002,130);rot('hl',sp%6000*.06,200);
+  const f=$('rows').firstElementChild;
+  if(f){f.children[1].textContent=fmt(sp);f.children[2].textContent=t}
+}
+function build(){
+  const on=s.run||s.acc>0,sp=s.laps.map((c,i)=>c-(s.laps[i-1]||0));
+  const lo=Math.min(...sp),hi=Math.max(...sp);
+  const rows=s.laps.map((c,i)=>`<div class="r ${sp.length>1&&lo!==hi?sp[i]===lo?'fast':sp[i]===hi?'slow':'':''}"><span>랩 ${i+1}</span><span>${fmt(sp[i])}</span><span>${fmt(c)}</span></div>`);
+  if(on)rows.push(`<div class="r"><span>랩 ${s.laps.length+1}</span><span></span><span></span></div>`);
+  $('rows').innerHTML=rows.reverse().join('');
+  $('go').textContent=s.run?'중단':'시작';$('go').className='rb'+(s.run?' stop':'');
+  $('lap').textContent=!s.run&&on?'재설정':'랩';$('lap').disabled=!on;
+  $('hl').setAttribute('visibility',s.laps.length?'visible':'hidden');
+  paint();
+}
+function loop(){paint();raf=s.run?requestAnimationFrame(loop):0}
+function update(){save();build();cancelAnimationFrame(raf);if(s.run)raf=requestAnimationFrame(loop)}
+
+$('go').onclick=()=>{
+  if(s.run){s.acc=safe(cur())*10;s.run=false}
+  else{s.t0=Date.now();s.run=true}
+  update();
+};
+$('lap').onclick=()=>{
+  if(s.run)s.laps.push(safe(cur()));
+  else s={run:false,acc:0,t0:0,laps:[]};
+  update();
+};
+
+const pg=$('pager'),dots=[...$('dots').children];
+dots.forEach((b,i)=>b.onclick=()=>pg.scrollTo({left:i*pg.clientWidth,behavior:'smooth'}));
+pg.onscroll=()=>{const n=Math.round(pg.scrollLeft/pg.clientWidth);dots.forEach((b,i)=>b.classList.toggle('on',i===n))};
+addEventListener('keydown',e=>{const d={ArrowLeft:0,ArrowRight:1}[e.key];if(d!==undefined)dots[d].click()});
+const size=()=>{
+  const r=document.documentElement.style,app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+  const gap=Math.min(screen.width,screen.height)-innerHeight;
+  r.setProperty('--z',innerWidth/1194);
+  r.setProperty('--o',(app&&innerWidth>innerHeight&&gap>0&&gap<60?gap:0)+'px');
+};size();addEventListener('resize',size);
+update();
+}
+</script>
+</body>
+</html>
