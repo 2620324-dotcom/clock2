@@ -5,18 +5,19 @@
 <title>시계</title>
 <meta name="apple-mobile-web-app-title" content="시계">
 <meta name="claude:search" content="검은 화면의 태블릿용 스톱워치. 큰 숫자, 랩 기록 표, 시작·중단·랩·재설정 버튼이 있고 옆으로 넘기면 아날로그 다이얼이 나온다. Stopwatch, lap timer, 초시계.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{color-scheme:dark;--line:#2a2a2c;--dim:#8e8e93}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:#000;color:#fff;font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Display","Apple SD Gothic Neo",Inter,"Noto Sans KR",sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+html,body{height:100%;touch-action:pan-x pan-y;overscroll-behavior:none}
+html{background:#000}
+body{margin:0;background:#000;color:#fff;font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Display","Apple SD Gothic Neo",Inter,"Noto Sans KR",sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:pan-x pan-y}
 button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style>
 </head>
@@ -26,7 +27,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .tabs span{display:flex;align-items:center;padding:0 14px;border-radius:17px}
 .tabs .on{background:#080808;color:#f59a4a;font-weight:600}
 </style>
-<div style="position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#000"></div>
+<!-- iPadOS는 맨 위 가운데에 10px보다 큰 고정 요소가 있어야 흐림 대신 단색을 쓴다. background-clip 덕분에 화면에는 보이지 않는다. -->
+<div id="edge" aria-hidden="true" style="position:fixed;top:0;left:0;width:100%;height:16px;z-index:99;background-color:#000;-webkit-background-clip:text;background-clip:text"></div>
 <div class="tabs"><span>세계 시계</span><span>알람</span><span class="on">스톱워치</span><span>타이머</span></div>
 
 <style>
@@ -79,7 +81,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 /* 가로로 넓은 화면: 원본 화면의 위치와 비율 그대로 */
 @media(min-width:900px) and (min-aspect-ratio:5/4){
  body{padding:0;position:relative;--h:calc(100dvh + var(--o,0px))}
- .tabs{position:absolute;margin:0;top:calc(var(--h)*.033 - var(--o,0px));left:50%;transform:translateX(-50%) scale(var(--z,1));transform-origin:top}
+ .tabs{position:absolute;margin:0;top:max(0px,calc(var(--h)*.033 - var(--o,0px)));left:50%;transform:translateX(-50%) scale(var(--z,1));transform-origin:top}
  #pager{position:absolute;left:0;right:0;top:calc(var(--h)*.1 - var(--o,0px));height:calc(var(--h)*.487)}
  #dots{position:absolute;left:0;right:0;top:calc(var(--h)*.5935 - var(--o,0px));transform:translateY(-50%) scale(var(--z,1))}
  #low{position:absolute;left:0;top:calc(var(--h)*.653 - var(--o,0px));width:calc(100%/var(--z,1));height:calc(var(--h)*.347/var(--z,1));padding-top:0;transform:scale(var(--z,1));transform-origin:0 0}
@@ -182,6 +184,9 @@ const size=()=>{
   r.setProperty('--z',innerWidth/1194);
   r.setProperty('--o',(app&&innerWidth>innerHeight&&gap>0&&gap<60?gap:0)+'px');
 };size();addEventListener('resize',size);
+// 두 손가락 확대와 두 번 탭 확대 막기
+for(const t of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 update();
 }
 </script>
